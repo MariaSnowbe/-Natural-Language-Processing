@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Emotion Analysis</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #00adee;
+            --secondary: #00adee;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fb;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            flex: 1;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            color: white;
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 992px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-section, .output-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 15px;
+            background: white;
+            color: var(--dark);
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn-outline:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .emotion-results, .category-results {
+            margin-bottom: 25px;
+        }
+        
+        .emotion-item, .category-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: var(--light);
+            border-radius: 5px;
+        }
+        
+        .emotion-name, .category-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .emotion-score, .category-score {
+            color: var(--gray);
+        }
+        
+        .visualization {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .visualization {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .bar {
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .emotion-color-0 { background-color: #f72585; }
+        .emotion-color-1 { background-color: #4361ee; }
+        .emotion-color-2 { background-color: #4cc9f0; }
+        .emotion-color-3 { background-color: #7209b7; }
+        .emotion-color-4 { background-color: #3a0ca3; }
+        
+        .category-color-0 { background-color: #ff9e00; }
+        .category-color-1 { background-color: #ff6b00; }
+        .category-color-2 { background-color: #ff0054; }
+        .category-color-3 { background-color: #a30000; }
+        .category-color-4 { background-color: #8ac926; }
+        
+        .text-preview {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: var(--light);
+            border-radius: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+        
+        .highlight {
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+        
+        .highlight-joy { background-color: rgba(67, 97, 238, 0.2); }
+        .highlight-sadness { background-color: rgba(76, 201, 240, 0.2); }
+        .highlight-anger { background-color: rgba(247, 37, 133, 0.2); }
+        .highlight-fear { background-color: rgba(114, 9, 183, 0.2); }
+        .highlight-surprise { background-color: rgba(58, 12, 163, 0.2); }
+        
+        .analysis-history {
+            margin-top: 30px;
+        }
+        
+        .history-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .history-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .history-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .history-text {
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .history-emotion {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .emotion-pill {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: var(--light);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+        
+        .tab {
+            padding: 8px 16px;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+            background: #f0f0f0;
+        }
+        
+        .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric-card {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1>Text Emotion Analysis</h1>
+                <p class="subtitle">Analyze emotions and sentiments in your text</p>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2 class="section-title"><i class="fas fa-keyboard"></i> Input Text</h2>
+                <textarea id="text-input" placeholder="Enter or paste your text here...">I'm absolutely thrilled about this new project! It's going to be challenging but I believe we can create something amazing together. However, I'm a bit concerned about the tight deadline and the limited resources we have available. The client seems very excited about our proposal, which is fantastic news!
+
+On a personal note, I'm feeling a bit anxious about presenting to such a large audience next week. Public speaking has always made me nervous, but I'm determined to overcome this fear. Wish me luck!</textarea>
+                
+                <div class="controls">
+                    <button id="analyze-btn" class="btn">
+                        <i class="fas fa-search"></i> Analyze Text
+                    </button>
+                    <button id="clear-btn" class="btn btn-outline">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                </div>
+                
+                <div class="analysis-history">
+                    <h3><i class="fas fa-history"></i> Recent Analyses</h3>
+                    <div class="history-cards" id="history-cards">
+                        <div class="history-card">
+                            <div class="history-text">I'm so happy with the results! The team did an excellent job.</div>
+                            <div class="history-emotion">
+                                <span class="emotion-pill" style="background: rgba(67, 97, 238, 0.2)">Joy: 85%</span>
+                                <span class="emotion-pill" style="background: rgba(76, 201, 240, 0.2)">Sadness: 5%</span>
+                            </div>
+                        </div>
+                        <div class="history-card">
+                            <div class="history-text">I'm frustrated with the constant delays and the lack of communication.</div>
+                            <div class="history-emotion">
+                                <span class="emotion-pill" style="background: rgba(247, 37, 133, 0.2)">Anger: 75%</span>
+                                <span class="emotion-pill" style="background: rgba(114, 9, 183, 0.2)">Fear: 15%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="output-section">
+                <div class="tabs">
+                    <div class="tab active" data-tab="emotion">Emotion Analysis</div>
+                    <div class="tab" data-tab="category">Categories</div>
+                    <div class="tab" data-tab="metrics">Advanced Metrics</div>
+                </div>
+                
+                <div class="tab-content active" id="emotion-tab">
+                    <div class="emotion-results">
+                        <h3><i class="fas fa-smile"></i> Emotion Detection</h3>
+                        <div id="emotion-list">
+                            <!-- Emotion results will be inserted here -->
+                        </div>
+                    </div>
+                    
+                    <div class="visualization">
+                        <div class="chart-container">
+                            <canvas id="emotion-chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="text-preview" id="annotated-text">
+                        <!-- Annotated text will be inserted here -->
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="category-tab">
+                    <div class="category-results">
+                        <h3><i class="fas fa-tags"></i> Text Categories</h3>
+                        <div id="category-list">
+                            <!-- Category results will be inserted here -->
+                        </div>
+                    </div>
+                    
+                    <div class="visualization">
+                        <div class="chart-container">
+                            <canvas id="category-chart-tab"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="metrics-tab">
+                    <h3><i class="fas fa-chart-line"></i> Advanced Text Metrics</h3>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Sentiment Score</div>
+                            <div class="metric-value" id="sentiment-score">0.0</div>
+                            <div class="metric-desc">Range: -1 (Negative) to 1 (Positive)</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Subjectivity</div>
+                            <div class="metric-value" id="subjectivity-score">0%</div>
+                            <div class="metric-desc">0% (Objective) to 100% (Subjective)</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Word Count</div>
+                            <div class="metric-value" id="word-count">0</div>
+                            <div class="metric-desc">Total words in text</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Reading Level</div>
+                            <div class="metric-value" id="reading-level">-</div>
+                            <div class="metric-desc">Estimated education level</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-preview" id="metrics-text">
+                        <!-- Text metrics will be inserted here -->
+                    </div>
+                </div>
+                
+                <div class="export-options">
+                    <button id="export-btn" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Export Results
+                    </button>
+                    <button id="share-btn" class="btn btn-outline">
+                        <i class="fas fa-share-alt"></i> Share Analysis
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Advanced Text Emotion Analysis Tool | Created with ❤️ for text analytics</p>
+        </footer>
+    </div>
+
+   
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const textInput = document.getElementById('text-input');
+            const analyzeBtn = document.getElementById('analyze-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const emotionList = document.getElementById('emotion-list');
+            const categoryList = document.getElementById('category-list');
+            const annotatedText = document.getElementById('annotated-text');
+            const exportBtn = document.getElementById('export-btn');
+            const shareBtn = document.getElementById('share-btn');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const historyCards = document.getElementById('history-cards');
+            
+            // Emotion keywords and their weights
+            const emotionKeywords = {
+                joy: ['happy', 'excited', 'thrilled', 'wonderful', 'amazing', 'love', 'great', 'fantastic', 'pleased', 'delighted', 'excellent', 'awesome', 'joy', 'glad'],
+                sadness: ['sad', 'unhappy', 'disappointed', 'grief', 'mourn', 'loss', 'tears', 'cry', 'heartbroken', 'miserable', 'depressed', 'gloomy', 'sorrow'],
+                anger: ['angry', 'mad', 'furious', 'outrage', 'rage', 'hate', 'frustrated', 'irritated', 'annoyed', 'infuriated', 'livid', 'resentful', 'upset'],
+                fear: ['scared', 'afraid', 'fear', 'terrified', 'anxious', 'nervous', 'worried', 'concerned', 'dread', 'panic', 'apprehensive', 'hesitant', 'anxiety'],
+                surprise: ['surprised', 'astonished', 'amazed', 'shocked', 'astounded', 'stunned', 'unexpected', 'wow', 'incredible', 'unbelievable', 'startled']
+            };
+            
+            // Category keywords
+            const categoryKeywords = {
+                professional: ['project', 'deadline', 'resources', 'team', 'meeting', 'presentation', 'client', 'work', 'business', 'proposal', 'colleague', 'manager', 'office'],
+                personal: ['family', 'friends', 'home', 'weekend', 'hobby', 'vacation', 'holiday', 'party', 'celebration', 'personal', 'feeling', 'myself'],
+                technical: ['software', 'code', 'programming', 'algorithm', 'data', 'system', 'technical', 'development', 'design', 'implementation', 'framework', 'api'],
+                urgent: ['urgent', 'asap', 'immediately', 'emergency', 'critical', 'important', 'priority', 'deadline', 'quickly', 'pressing', 'time-sensitive']
+            };
+            
+            // Emotion icons
+            const emotionIcons = {
+                joy: 'fa-smile',
+                sadness: 'fa-sad-tear',
+                anger: 'fa-angry',
+                fear: 'fa-surprise',
+                surprise: 'fa-surprise'
+            };
+            
+            // Initialize charts
+            const emotionCtx = document.getElementById('emotion-chart').getContext('2d');
+            const emotionChart = new Chart(emotionCtx, {
+                type: 'radar',
+                data: {
+                    labels: Object.keys(emotionKeywords),
+                    datasets: [{
+                        label: 'Emotion Intensity',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(67, 97, 238, 0.2)',
+                        borderColor: 'rgba(67, 97, 238, 0.8)',
+                        pointBackgroundColor: 'rgba(67, 97, 238, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(67, 97, 238, 1)'
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+            
+            const categoryCtx = document.getElementById('category-chart').getContext('2d');
+            const categoryChart = new Chart(categoryCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(categoryKeywords),
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(255, 158, 0, 0.7)',
+                            'rgba(255, 107, 0, 0.7)',
+                            'rgba(255, 0, 84, 0.7)',
+                            'rgba(163, 0, 0, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 158, 0, 1)',
+                            'rgba(255, 107, 0, 1)',
+                            'rgba(255, 0, 84, 1)',
+                            'rgba(163, 0, 0, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                }
+            });
+            
+            const categoryCtxTab = document.getElementById('category-chart-tab').getContext('2d');
+            const categoryChartTab = new Chart(categoryCtxTab, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(categoryKeywords),
+                    datasets: [{
+                        label: 'Category Relevance',
+                        data: [0, 0, 0, 0],
+                        backgroundColor: 'rgba(255, 107, 0, 0.7)',
+                        borderColor: 'rgba(255, 107, 0, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+            
+            // Tab functionality
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // Deactivate all tabs
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // Activate current tab
+                    tab.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+            
+            // Clear button
+            clearBtn.addEventListener('click', function() {
+                textInput.value = '';
+                emotionList.innerHTML = '';
+                categoryList.innerHTML = '';
+                annotatedText.innerHTML = '';
+                
+                // Reset charts
+                emotionChart.data.datasets[0].data = [0, 0, 0, 0, 0];
+                emotionChart.update();
+                
+                categoryChart.data.datasets[0].data = [0, 0, 0, 0];
+                categoryChart.update();
+                
+                categoryChartTab.data.datasets[0].data = [0, 0, 0, 0];
+                categoryChartTab.update();
+                
+                // Reset metrics
+                document.getElementById('sentiment-score').textContent = '0.0';
+                document.getElementById('subjectivity-score').textContent = '0%';
+                document.getElementById('word-count').textContent = '0';
+                document.getElementById('reading-level').textContent = '-';
+                document.getElementById('metrics-text').innerHTML = '';
+            });
+            
+            // Analyze button
+            analyzeBtn.addEventListener('click', function() {
+                const text = textInput.value.trim();
+                if (text.length === 0) {
+                    alert('Please enter some text to analyze.');
+                    return;
+                }
+                
+                analyzeText(text);
+            });
+            
+            function analyzeText(text) {
+                // Analyze emotions
+                const emotionResults = analyzeEmotions(text);
+                displayEmotionResults(emotionResults);
+                
+                // Analyze categories
+                const categoryResults = analyzeCategories(text);
+                displayCategoryResults(categoryResults);
+                
+                // Display annotated text
+                displayAnnotatedText(text, emotionResults);
+                
+                // Calculate and display metrics
+                calculateMetrics(text);
+                
+                // Update charts
+                updateCharts(emotionResults, categoryResults);
+                
+                // Add to history
+                addToHistory(text, emotionResults);
+            }
+            
+            function analyzeEmotions(text) {
+                const words = text.toLowerCase().split(/\s+/);
+                const emotionCounts = {
+                    joy: 0,
+                    sadness: 0,
+                    anger: 0,
+                    fear: 0,
+                    surprise: 0
+                };
+                
+                // Count emotion keywords
+                words.forEach(word => {
+                    for (const [emotion, keywords] of Object.entries(emotionKeywords)) {
+                        if (keywords.includes(word)) {
+                            emotionCounts[emotion]++;
+                        }
+                    }
+                });
+                
+                // Calculate percentages
+                const total = Object.values(emotionCounts).reduce((sum, count) => sum + count, 0);
+                
+                const emotionResults = {};
+                for (const [emotion, count] of Object.entries(emotionCounts)) {
+                    emotionResults[emotion] = total > 0 ? Math.round((count / total) * 100) : 0;
+                }
+                
+                return emotionResults;
+            }
+            
+            function analyzeCategories(text) {
+                const words = text.toLowerCase().split(/\s+/);
+                const categoryCounts = {
+                    professional: 0,
+                    personal: 0,
+                    technical: 0,
+                    urgent: 0
+                };
+                
+                // Count category keywords
+                words.forEach(word => {
+                    for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                        if (keywords.includes(word)) {
+                            categoryCounts[category]++;
+                        }
+                    }
+                });
+                
+                // Calculate percentages
+                const total = Object.values(categoryCounts).reduce((sum, count) => sum + count, 0);
+                
+                const categoryResults = {};
+                for (const [category, count] of Object.entries(categoryCounts)) {
+                    categoryResults[category] = total > 0 ? Math.round((count / total) * 100) : 0;
+                }
+                
+                return categoryResults;
+            }
+            
+            function displayEmotionResults(emotionResults) {
+                emotionList.innerHTML = '';
+                
+                // Sort emotions by score (highest first)
+                const sortedEmotions = Object.entries(emotionResults)
+                    .sort((a, b) => b[1] - a[1]);
+                
+                sortedEmotions.forEach(([emotion, score], index) => {
+                    const emotionItem = document.createElement('div');
+                    emotionItem.className = 'emotion-item';
+                    
+                    const emotionName = document.createElement('div');
+                    emotionName.className = 'emotion-name';
+                    emotionName.innerHTML = `<i class="fas ${emotionIcons[emotion]}"></i> ${capitalizeFirstLetter(emotion)}`;
+                    
+                    const emotionScore = document.createElement('div');
+                    emotionScore.className = 'emotion-score';
+                    emotionScore.textContent = `${score}%`;
+                    
+                    emotionItem.appendChild(emotionName);
+                    emotionItem.appendChild(emotionScore);
+                    
+                    emotionList.appendChild(emotionItem);
+                });
+            }
+            
+            function displayCategoryResults(categoryResults) {
+                categoryList.innerHTML = '';
+                
+                // Sort categories by score (highest first)
+                const sortedCategories = Object.entries(categoryResults)
+                    .sort((a, b) => b[1] - a[1]);
+                
+                sortedCategories.forEach(([category, score]) => {
+                    const categoryItem = document.createElement('div');
+                    categoryItem.className = 'category-item';
+                    
+                    const categoryName = document.createElement('div');
+                    categoryName.className = 'category-name';
+                    categoryName.innerHTML = `<i class="fas fa-tag"></i> ${capitalizeFirstLetter(category)}`;
+                    
+                    const categoryScore = document.createElement('div');
+                    categoryScore.className = 'category-score';
+                    categoryScore.textContent = `${score}%`;
+                    
+                    categoryItem.appendChild(categoryName);
+                    categoryItem.appendChild(categoryScore);
+                    
+                    categoryList.appendChild(categoryItem);
+                });
+            }
+            
+            function displayAnnotatedText(text, emotionResults) {
+                const words = text.split(/(\s+)/);
+                let annotatedHTML = '';
+                
+                words.forEach(word => {
+                    let emotion = null;
+                    const cleanWord = word.toLowerCase().replace(/[^\w]/g, '');
+                    
+                    // Check if word matches any emotion keyword
+                    for (const [emotionType, keywords] of Object.entries(emotionKeywords)) {
+                        if (keywords.includes(cleanWord)) {
+                            emotion = emotionType;
+                            break;
+                        }
+                    }
+                    
+                    if (emotion) {
+                        annotatedHTML += `<span class="highlight highlight-${emotion}">${word}</span>`;
+                    } else {
+                        annotatedHTML += word;
+                    }
+                });
+                
+                annotatedText.innerHTML = annotatedHTML;
+            }
+            
+            function calculateMetrics(text) {
+                // Calculate word count
+                const wordCount = text.split(/\s+/).filter(word => word.length > 0).length;
+                document.getElementById('word-count').textContent = wordCount;
+                
+                // Simple sentiment analysis (very basic implementation)
+                const positiveWords = ['happy', 'excited', 'thrilled', 'wonderful', 'amazing', 'love', 'great', 'fantastic', 'good', 'excellent', 'awesome'];
+                const negativeWords = ['sad', 'unhappy', 'disappointed', 'angry', 'mad', 'furious', 'hate', 'frustrated', 'bad', 'terrible', 'awful'];
+                
+                const words = text.toLowerCase().split(/\s+/);
+                let positiveCount = 0;
+                let negativeCount = 0;
+                
+                words.forEach(word => {
+                    if (positiveWords.includes(word)) positiveCount++;
+                    if (negativeWords.includes(word)) negativeCount++;
+                });
+                
+                const sentimentScore = ((positiveCount - negativeCount) / words.length) * 5;
+                document.getElementById('sentiment-score').textContent = sentimentScore.toFixed(2);
+                
+                // Calculate subjectivity (very basic implementation)
+                const subjectiveWords = ['i', 'me', 'my', 'mine', 'you', 'your', 'yours', 'we', 'our', 'us', 'think', 'feel', 'believe', 'wish', 'want'];
+                let subjectiveCount = 0;
+                
+                words.forEach(word => {
+                    if (subjectiveWords.includes(word)) subjectiveCount++;
+                });
+                
+                const subjectivity = (subjectiveCount / words.length) * 100;
+                document.getElementById('subjectivity-score').textContent = `${Math.min(100, Math.round(subjectivity))}%`;
+                
+                // Calculate reading level (Flesch-Kincaid approximation)
+                const sentences = text.split(/[.!?]+/).filter(s => s.length > 0);
+                const syllables = countSyllables(text);
+                
+                let readingLevel = 'High School';
+                if (wordCount > 0 && sentences.length > 0) {
+                    const wordsPerSentence = wordCount / sentences.length;
+                    const syllablesPerWord = syllables / wordCount;
+                    
+                    // Very simplified reading level calculation
+                    if (wordsPerSentence < 10 && syllablesPerWord < 1.5) {
+                        readingLevel = 'Elementary';
+                    } else if (wordsPerSentence < 15 && syllablesPerWord < 1.8) {
+                        readingLevel = 'Middle School';
+                    } else if (wordsPerSentence < 20 && syllablesPerWord < 2.0) {
+                        readingLevel = 'High School';
+                    } else {
+                        readingLevel = 'College';
+                    }
+                }
+                
+                document.getElementById('reading-level').textContent = readingLevel;
+                
+                // Display metrics text
+                const metricsText = document.getElementById('metrics-text');
+                metricsText.innerHTML = `
+                    <p><strong>Text Analysis:</strong> This text contains ${wordCount} words across ${sentences.length} sentences.</p>
+                    <p><strong>Sentiment:</strong> ${sentimentScore > 0 ? 'Mostly positive' : sentimentScore < 0 ? 'Mostly negative' : 'Neutral'} tone detected.</p>
+                    <p><strong>Subjectivity:</strong> ${subjectivity > 50 ? 'Highly subjective' : 'Fairly objective'} content.</p>
+                    <p><strong>Reading Level:</strong> Appropriate for ${readingLevel} level readers.</p>
+                `;
+            }
+            
+            function countSyllables(text) {
+                // Very simplified syllable counting
+                const words = text.toLowerCase().split(/\s+/);
+                let count = 0;
+                
+                words.forEach(word => {
+                    // Basic approximation: each vowel or vowel group counts as one syllable
+                    const vowelMatches = word.match(/[aeiouy]+/g);
+                    if (vowelMatches) {
+                        count += vowelMatches.length;
+                    } else {
+                        count += 1; // At least one syllable per word
+                    }
+                });
+                
+                return count;
+            }
+            
+            function updateCharts(emotionResults, categoryResults) {
+                // Update emotion chart
+                emotionChart.data.datasets[0].data = [
+                    emotionResults.joy || 0,
+                    emotionResults.sadness || 0,
+                    emotionResults.anger || 0,
+                    emotionResults.fear || 0,
+                    emotionResults.surprise || 0
+                ];
+                emotionChart.update();
+                
+                // Update category charts
+                categoryChart.data.datasets[0].data = [
+                    categoryResults.professional || 0,
+                    categoryResults.personal || 0,
+                    categoryResults.technical || 0,
+                    categoryResults.urgent || 0
+                ];
+                categoryChart.update();
+                
+                categoryChartTab.data.datasets[0].data = [
+                    categoryResults.professional || 0,
+                    categoryResults.personal || 0,
+                    categoryResults.technical || 0,
+                    categoryResults.urgent || 0
+                ];
+                categoryChartTab.update();
+            }
+            
+            function addToHistory(text, emotionResults) {
+                // Create a shortened version of the text for the history card
+                const shortText = text.length > 100 ? text.substring(0, 100) + '...' : text;
+                
+                // Find the dominant emotion
+                let dominantEmotion = '';
+                let highestScore = 0;
+                
+                for (const [emotion, score] of Object.entries(emotionResults)) {
+                    if (score > highestScore) {
+                        highestScore = score;
+                        dominantEmotion = emotion;
+                    }
+                }
+                
+                // Create history card
+                const historyCard = document.createElement('div');
+                historyCard.className = 'history-card';
+                
+                const historyText = document.createElement('div');
+                historyText.className = 'history-text';
+                historyText.textContent = shortText;
+                
+                const historyEmotion = document.createElement('div');
+                historyEmotion.className = 'history-emotion';
+                
+                // Add emotion pills for emotions with score > 10
+                for (const [emotion, score] of Object.entries(emotionResults)) {
+                    if (score > 10) {
+                        const emotionPill = document.createElement('span');
+                        emotionPill.className = 'emotion-pill';
+                        emotionPill.style.background = `rgba(${getEmotionColor(emotion)}, 0.2)`;
+                        emotionPill.textContent = `${capitalizeFirstLetter(emotion)}: ${score}%`;
+                        historyEmotion.appendChild(emotionPill);
+                    }
+                }
+                
+                historyCard.appendChild(historyText);
+                historyCard.appendChild(historyEmotion);
+                
+                // Add click event to load this analysis
+                historyCard.addEventListener('click', function() {
+                    textInput.value = text;
+                    analyzeText(text);
+                });
+                
+                // Add to history container (limit to 5 items)
+                if (historyCards.children.length >= 5) {
+                    historyCards.removeChild(historyCards.lastChild);
+                }
+                
+                historyCards.insertBefore(historyCard, historyCards.firstChild);
+            }
+            
+            function getEmotionColor(emotion) {
+                const colors = {
+                    joy: '67, 97, 238',
+                    sadness: '76, 201, 240',
+                    anger: '247, 37, 133',
+                    fear: '114, 9, 183',
+                    surprise: '58, 12, 163'
+                };
+                
+                return colors[emotion] || '100, 100, 100';
+            }
+            
+            function capitalizeFirstLetter(string) {
+                return string.charAt(0).toUpperCase() + string.slice(1);
+            }
+            
+            // Export functionality
+            exportBtn.addEventListener('click', function() {
+                alert('Export functionality would be implemented here. This could export results as PDF, CSV, or image.');
+            });
+            
+            // Share functionality
+            shareBtn.addEventListener('click', function() {
+                alert('Share functionality would be implemented here. This could generate a shareable link or share to social media.');
+            });
+            
+            // Analyze sample text on page load
+            analyzeBtn.click();
+        });
+    </script>
+</body>
+</html>
